@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 抽奖应用 — 数据流转流程图</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f172a;color:#e2e8f0;font-family:'PingFang SC','Microsoft YaHei',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.header{text-align:center;padding:32px 16px 12px}
+.header h1{font-size:1.6rem;background:linear-gradient(135deg,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header p{color:#94a3b8;font-size:.85rem;margin-top:6px}
+.container{max-width:1200px;margin:0 auto;padding:12px 24px 48px}
+.module-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.module{border-radius:14px;padding:20px 22px;min-width:260px;max-width:360px;flex:1;position:relative;overflow:hidden}
+.module::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:14px 14px 0 0}
+.module-main{background:#1e293b;border:1.5px solid #3b82f6}.module-main::before{background:linear-gradient(90deg,#3b82f6,#60a5fa)}
+.module-data{background:#1e293b;border:1.5px solid #f59e0b}.module-data::before{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.module-3d{background:#1e293b;border:1.5px solid #10b981}.module-3d::before{background:linear-gradient(90deg,#10b981,#34d399)}
+.module-ls{background:#1e293b;border:1.5px solid #8b5cf6}.module-ls::before{background:linear-gradient(90deg,#8b5cf6,#a78bfa)}
+.module-dom{background:#1e293b;border:1.5px solid #ec4899}.module-dom::before{background:linear-gradient(90deg,#ec4899,#f472b6)}
+.module-tag{display:inline-block;font-size:.65rem;padding:2px 8px;border-radius:4px;font-weight:600;letter-spacing:.5px;margin-bottom:10px}
+.tag-main{background:rgba(59,130,246,.15);color:#60a5fa}
+.tag-data{background:rgba(245,158,11,.15);color:#fbbf24}
+.tag-3d{background:rgba(16,185,129,.15);color:#34d399}
+.tag-ls{background:rgba(139,92,250,.15);color:#a78bfa}
+.tag-dom{background:rgba(236,72,153,.15);color:#f472b6}
+.module h2{font-size:1rem;margin-bottom:4px}
+.module .file{font-size:.72rem;color:#64748b;font-family:monospace;margin-bottom:10px}
+.method-list{list-style:none;font-size:.78rem}
+.method-list li{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:6px}
+.method-list li:last-child{border:none}
+.method-list .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot-blue{background:#3b82f6}.dot-yellow{background:#f59e0b}.dot-green{background:#10b981}.dot-purple{background:#8b5cf6}.dot-pink{background:#ec4899}
+
+.flow-section{margin:24px 0 16px}
+.flow-section h3{text-align:center;font-size:1rem;color:#94a3b8;margin-bottom:16px;letter-spacing:1px}
+.step-list{position:relative;padding-left:40px}
+.step-list::before{content:'';position:absolute;left:18px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,#3b82f6,#10b981,#f59e0b,#ec4899)}
+.step{position:relative;margin-bottom:20px}
+.step-num{position:absolute;left:-32px;top:2px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:#0f172a;z-index:1}
+.step-title{font-size:.88rem;font-weight:600;margin-bottom:6px}
+.step-detail{background:#1e293b;border-radius:10px;padding:12px 14px;font-size:.76rem;line-height:1.7}
+.step-detail code{background:rgba(96,165,250,.12);color:#93c5fd;padding:1px 5px;border-radius:3px;font-size:.72rem;font-family:monospace}
+.arrow-label{display:inline-block;font-size:.65rem;padding:1px 6px;border-radius:3px;margin:0 2px;font-weight:600}
+.arrow-main{background:rgba(59,130,246,.18);color:#60a5fa}
+.arrow-data{background:rgba(245,158,11,.18);color:#fbbf24}
+.arrow-3d{background:rgba(16,185,129,.18);color:#34d399}
+.arrow-ls{background:rgba(139,92,250,.18);color:#a78bfa}
+.arrow-dom{background:rgba(236,72,153,.18);color:#f472b6}
+
+.diagram{background:#1e293b;border-radius:16px;padding:24px;margin:20px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto}
+
+.legend{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin:20px 0;font-size:.75rem;color:#94a3b8}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-item .swatch{width:28px;height:4px;border-radius:2px}
+
+@media(max-width:768px){
+.module-row{flex-direction:column;align-items:center}
+.module{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>3D 抽奖应用 — 数据流转流程图</h1>
+  <p>从「点击开始」到「弹出庆祝画面」的完整数据流转 · 三大模块 + LocalStorage + DOM</p>
+</div>
+
+<div class="container">
+
+  <div class="module-row">
+    <div class="module module-main">
+      <span class="module-tag tag-main">控制器</span>
+      <h2>main.js</h2>
+      <div class="file">frontend/js/main.js</div>
+      <ul class="method-list">
+        <li><span class="dot dot-blue"></span>toggleLottery() — 启动 / 停止抽奖</li>
+        <li><span class="dot dot-blue"></span>renderUI() — 渲染侧边栏 & 触发 3D 更新</li>
+        <li><span class="dot dot-blue"></span>showCelebration() — 弹出庆祝 overlay</li>
+        <li><span class="dot dot-blue"></span>showToast() — 轻提示</li>
+      </ul>
+    </div>
+    <div class="module module-data">
+      <span class="module-tag tag-data">数据层</span>
+      <h2>DataManager</h2>
+      <div class="file">frontend/js/data.js</div>
+      <ul class="method-list">
+        <li><span class="dot dot-yellow"></span>state — participants / winners / prizes</li>
+        <li><span class="dot dot-yellow"></span>init() — 从 LocalStorage 恢复</li>
+        <li><span class="dot dot-yellow"></span>save() — 持久化到 LocalStorage</li>
+        <li><span class="dot dot-yellow"></span>addWinner() — 记录中奖者</li>
+        <li><span class="dot dot-yellow"></span>getRemainingParticipants() — 排除已中奖</li>
+      </ul>
+    </div>
+    <div class="module module-3d">
+      <span class="module-tag tag-3d">3D 渲染</span>
+      <h2>Lottery3D</h2>
+      <div class="file">frontend/js/lottery3d.js</div>
+      <ul class="method-list">
+        <li><span class="dot dot-green"></span>updateParticipants() — 重建球面精灵</li>
+        <li><span class="dot dot-green"></span>setSpinning() — 切换转速目标</li>
+        <li><span class="dot dot-green"></span>animate() — requestAnimationFrame 循环</li>
+        <li><span class="dot dot-green"></span>createTextTexture() — Canvas→纹理</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="module-row">
+    <div class="module module-ls">
+      <span class="module-tag tag-ls">持久化</span>
+      <h2>LocalStorage</h2>
+      <div class="file">key: lottery_state_v2</div>
+      <ul class="method-list">
+        <li><span class="dot dot-purple"></span>getItem() — 页面加载时恢复 state</li>
+        <li><span class="dot dot-purple"></span>setItem() — 每次 state 变更后写入</li>
+      </ul>
+    </div>
+    <div class="module module-dom">
+      <span class="module-tag tag-dom">DOM / UI</span>
+      <h2>浏览器 DOM</h2>
+      <div class="file">index.html</div>
+      <ul class="method-list">
+        <li><span class="dot dot-pink"></span>#btn-action — 开始 / 停止按钮</li>
+        <li><span class="dot dot-pink"></span>#celebration-overlay — 庆祝弹层</li>
+        <li><span class="dot dot-pink"></span>#prize-list — 侧边栏奖项列表</li>
+        <li><span class="dot dot-pink"></span>#canvas-container — Three.js 画布</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="swatch" style="background:#3b82f6"></span>main.js</div>
+    <div class="legend-item"><span class="swatch" style="background:#f59e0b"></span>DataManager</div>
+    <div class="legend-item"><span class="swatch" style="background:#10b981"></span>Lottery3D</div>
+    <div class="legend-item"><span class="swatch" style="background:#8b5cf6"></span>LocalStorage</div>
+    <div class="legend-item"><span class="swatch" style="background:#ec4899"></span>DOM</div>
+  </div>
+
+  <div class="diagram">
+    <svg viewBox="0 0 1100 580" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Microsoft YaHei',system-ui,sans-serif">
+      <defs>
+        <marker id="ah-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#3b82f6"/></marker>
+        <marker id="ah-yellow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#f59e0b"/></marker>
+        <marker id="ah-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#10b981"/></marker>
+        <marker id="ah-purple" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#8b5cf6"/></marker>
+        <marker id="ah-pink" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#ec4899"/></marker>
+        <filter id="glow"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+
+      <!-- Module boxes -->
+      <rect x="20" y="30" width="170" height="70" rx="10" fill="#1e293b" stroke="#ec4899" stroke-width="1.5"/>
+      <text x="105" y="58" text-anchor="middle" fill="#f472b6" font-size="11" font-weight="600">DOM</text>
+      <text x="105" y="78" text-anchor="middle" fill="#94a3b8" font-size="9.5">#btn-action 点击</text>
+
+      <rect x="270" y="30" width="170" height="70" rx="10" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="355" y="58" text-anchor="middle" fill="#60a5fa" font-size="11" font-weight="600">main.js</text>
+      <text x="355" y="78" text-anchor="middle" fill="#94a3b8" font-size="9.5">toggleLottery()</text>
+
+      <rect x="530" y="30" width="170" height="70" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="615" y="58" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="600">DataManager</text>
+      <text x="615" y="78" text-anchor="middle" fill="#94a3b8" font-size="9.5">state 读写</text>
+
+      <rect x="790" y="30" width="170" height="70" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+      <text x="875" y="58" text-anchor="middle" fill="#34d399" font-size="11" font-weight="600">Lottery3D</text>
+      <text x="875" y="78" text-anchor="middle" fill="#94a3b8" font-size="9.5">3D 球面动画</text>
+
+      <rect x="530" y="160" width="170" height="60" rx="10" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5"/>
+      <text x="615" y="188" text-anchor="middle" fill="#a78bfa" font-size="11" font-weight="600">LocalStorage</text>
+      <text x="615" y="205" text-anchor="middle" fill="#94a3b8" font-size="9.5">lottery_state_v2</text>
+
+      <!-- Step 1: DOM -> main.js click -->
+      <line x1="190" y1="65" x2="268" y2="65" stroke="#ec4899" stroke-width="2" marker-end="url(#ah-pink)"/>
+      <rect x="200" y="40" width="58" height="16" rx="3" fill="rgba(236,72,153,.15)"/>
+      <text x="229" y="51" text-anchor="middle" fill="#f472b6" font-size="8" font-weight="600">① click</text>
+
+      <!-- Phase label: START -->
+      <rect x="20" y="130" width="70" height="22" rx="6" fill="#3b82f6" opacity=".85"/>
+      <text x="55" y="145" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">▶ START</text>
+
+      <!-- Step 2: main.js -> DataManager check -->
+      <line x1="355" y1="100" x2="530" y2="56" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ah-blue)" stroke-dasharray="4,3"/>
+      <text x="435" y="68" text-anchor="middle" fill="#60a5fa" font-size="8" font-weight="600">② 校验奖项/参与者</text>
+
+      <!-- Step 3: main.js -> Lottery3D start spin -->
+      <line x1="440" y1="65" x2="788" y2="65" stroke="#3b82f6" stroke-width="2" marker-end="url(#ah-green)"/>
+      <rect x="560" y="44" width="100" height="16" rx="3" fill="rgba(16,185,129,.15)"/>
+      <text x="610" y="55" text-anchor="middle" fill="#34d399" font-size="8" font-weight="600">③ setSpinning(true)</text>
+
+      <!-- Step 4: main.js -> DOM update btn -->
+      <line x1="355" y1="100" x2="105" y2="100" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ah-pink)" stroke-dasharray="4,3"/>
+      <text x="230" y="113" text-anchor="middle" fill="#f472b6" font-size="8" font-weight="600">④ 按钮→「停止」</text>
+
+      <!-- Three.js animation loop self-arrow -->
+      <path d="M960,50 Q990,30 990,65 Q990,100 960,80" fill="none" stroke="#10b981" stroke-width="1.5" marker-end="url(#ah-green)"/>
+      <text x="1005" y="68" fill="#34d399" font-size="7.5">⑤ animate()</text>
+      <text x="1005" y="80" fill="#64748b" font-size="7">RAF 循环</text>
+
+      <!-- Phase label: STOP -->
+      <rect x="20" y="250" width="70" height="22" rx="6" fill="#ef4444" opacity=".85"/>
+      <text x="55" y="265" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">■ STOP</text>
+
+      <!-- Second row of boxes -->
+      <rect x="20" y="290" width="170" height="70" rx="10" fill="#1e293b" stroke="#ec4899" stroke-width="1.5"/>
+      <text x="105" y="318" text-anchor="middle" fill="#f472b6" font-size="11" font-weight="600">DOM</text>
+      <text x="105" y="338" text-anchor="middle" fill="#94a3b8" font-size="9.5">#btn-action 再次点击</text>
+
+      <rect x="270" y="290" width="170" height="70" rx="10" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="355" y="318" text-anchor="middle" fill="#60a5fa" font-size="11" font-weight="600">main.js</text>
+      <text x="355" y="338" text-anchor="middle" fill="#94a3b8" font-size="9.5">toggleLottery() 停止</text>
+
+      <rect x="530" y="290" width="170" height="70" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="615" y="318" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="600">DataManager</text>
+      <text x="615" y="338" text-anchor="middle" fill="#94a3b8" font-size="9.5">抽签 & 记录</text>
+
+      <rect x="790" y="290" width="170" height="70" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+      <text x="875" y="318" text-anchor="middle" fill="#34d399" font-size="11" font-weight="600">Lottery3D</text>
+      <text x="875" y="338" text-anchor="middle" fill="#94a3b8" font-size="9.5">减速停止</text>
+
+      <rect x="530" y="420" width="170" height="60" rx="10" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5"/>
+      <text x="615" y="448" text-anchor="middle" fill="#a78bfa" font-size="11" font-weight="600">LocalStorage</text>
+      <text x="615" y="465" text-anchor="middle" fill="#94a3b8" font-size="9.5">lottery_state_v2</text>
+
+      <rect x="20" y="420" width="170" height="60" rx="10" fill="#1e293b" stroke="#ec4899" stroke-width="1.5"/>
+      <text x="105" y="448" text-anchor="middle" fill="#f472b6" font-size="11" font-weight="600">DOM</text>
+      <text x="105" y="465" text-anchor="middle" fill="#94a3b8" font-size="9.5">#celebration-overlay</text>
+
+      <!-- Step 6: DOM click -> main.js -->
+      <line x1="190" y1="325" x2="268" y2="325" stroke="#ec4899" stroke-width="2" marker-end="url(#ah-pink)"/>
+      <rect x="198" y="300" width="58" height="16" rx="3" fill="rgba(236,72,153,.15)"/>
+      <text x="227" y="311" text-anchor="middle" fill="#f472b6" font-size="8" font-weight="600">⑥ click</text>
+
+      <!-- Step 7: main.js -> DataManager get remaining + pick -->
+      <line x1="440" y1="325" x2="528" y2="325" stroke="#3b82f6" stroke-width="2" marker-end="url(#ah-yellow)"/>
+      <rect x="432" y="303" width="108" height="16" rx="3" fill="rgba(245,158,11,.15)"/>
+      <text x="486" y="314" text-anchor="middle" fill="#fbbf24" font-size="8" font-weight="600">⑦ 获取候选 / 保存</text>
+
+      <!-- Step 8: DataManager -> LocalStorage save -->
+      <line x1="615" y1="360" x2="615" y2="418" stroke="#f59e0b" stroke-width="2" marker-end="url(#ah-purple)"/>
+      <rect x="622" y="376" width="72" height="16" rx="3" fill="rgba(139,92,250,.15)"/>
+      <text x="658" y="387" text-anchor="middle" fill="#a78bfa" font-size="8" font-weight="600">⑧ save()</text>
+
+      <!-- Step 9: main.js random pick (self-loop, winner chosen locally) -->
+      <path d="M380,355 Q370,370 380,355" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <rect x="384" y="354" width="72" height="14" rx="3" fill="rgba(59,130,246,.15)"/>
+      <text x="420" y="364" text-anchor="middle" fill="#60a5fa" font-size="7.5" font-weight="600">⑨ 随机选 winner</text>
+
+      <!-- Step 10: main.js -> Lottery3D stop -->
+      <line x1="440" y1="325" x2="788" y2="325" stroke="#3b82f6" stroke-width="2" marker-end="url(#ah-green)"/>
+      <rect x="560" y="304" width="108" height="16" rx="3" fill="rgba(16,185,129,.15)"/>
+      <text x="614" y="315" text-anchor="middle" fill="#34d399" font-size="8" font-weight="600">⑩ setSpinning(false)</text>
+
+      <!-- Step 11: main.js -> DOM celebration -->
+      <line x1="270" y1="355" x2="192" y2="435" stroke="#3b82f6" stroke-width="2" marker-end="url(#ah-pink)" filter="url(#glow)"/>
+      <rect x="172" y="385" width="110" height="16" rx="3" fill="rgba(236,72,153,.2)"/>
+      <text x="227" y="396" text-anchor="middle" fill="#f472b6" font-size="8" font-weight="600">⑪ showCelebration()</text>
+
+      <!-- Step 12: main.js -> renderUI -->
+      <line x1="355" y1="360" x2="355" y2="390" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ah-blue)" stroke-dasharray="4,3"/>
+      <rect x="362" y="366" width="66" height="16" rx="3" fill="rgba(59,130,246,.15)"/>
+      <text x="395" y="377" text-anchor="middle" fill="#60a5fa" font-size="8" font-weight="600">⑫ renderUI</text>
+
+      <!-- renderUI sub-calls -->
+      <rect x="260" y="393" width="190" height="44" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1" stroke-dasharray="3,2"/>
+      <text x="355" y="412" text-anchor="middle" fill="#94a3b8" font-size="8">renderUI() 子调用:</text>
+      <text x="355" y="428" text-anchor="middle" fill="#94a3b8" font-size="7.5">DOM 侧边栏更新 + visual.updateParticipants()</text>
+
+      <!-- Phase label: CELEBRATE -->
+      <rect x="20" y="500" width="100" height="22" rx="6" fill="#ec4899" opacity=".85"/>
+      <text x="70" y="515" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">🎉 庆祝画面</text>
+
+      <rect x="20" y="530" width="280" height="36" rx="8" fill="#1e293b" stroke="#ec4899" stroke-width="1"/>
+      <text x="160" y="552" text-anchor="middle" fill="#f472b6" font-size="9">winner-name / winner-info / winner-prize 填入</text>
+      <text x="160" y="552" text-anchor="middle" fill="#f472b6" font-size="9">overlay.classList.remove('hidden')</text>
+    </svg>
+  </div>
+
+  <div class="flow-section">
+    <h3>📋 分步详解：从「点击开始」到「庆祝画面」</h3>
+    <div class="step-list">
+
+      <div class="step">
+        <div class="step-num" style="background:#ec4899">①</div>
+        <div class="step-title">用户点击「开始」按钮</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-dom">DOM</span> <code>#btn-action</code> 触发 <code>click</code> 事件
+          → <span class="arrow-label arrow-main">main.js</span> <code>els.btnAction.onclick → toggleLottery()</code>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#3b82f6">②</div>
+        <div class="step-title">main.js 校验当前奖项 & 参与者</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-main">main.js</span> → <span class="arrow-label arrow-data">DataManager</span> 读取 <code>state.currentPrizeId</code>，查找奖项对象<br>
+          校验：① 奖项是否已满 <code>winners.filter(w => w.prizeId === prizeId).length >= prize.count</code><br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;② 是否还有剩余参与者 <code>DataManager.getRemainingParticipants().length === 0</code><br>
+          不满足则 <span class="arrow-label arrow-dom">DOM</span> <code>showToast()</code> 提示并 return
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#10b981">③</div>
+        <div class="step-title">启动 3D 旋转动画</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-main">main.js</span> → <span class="arrow-label arrow-3d">Lottery3D</span> <code>visual.setSpinning(true)</code><br>
+          内部：<code>this.targetSpeed = 0.3</code>（高速旋转目标值）<br>
+          <span class="arrow-label arrow-3d">Lottery3D</span> <code>animate()</code> 循环中：<code>rotationSpeed += (targetSpeed - rotationSpeed) * 0.05</code> 平滑加速<br>
+          Three.js <code>group.rotation.y += rotationSpeed</code> 驱动球体旋转
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#ec4899">④</div>
+        <div class="step-title">按钮状态切换</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-main">main.js</span> → <span class="arrow-label arrow-dom">DOM</span>：<br>
+          <code>els.btnAction.textContent = "停止"</code><br>
+          <code>els.btnAction.classList.replace('btn-primary', 'btn-danger')</code><br>
+          <code>isRunning = true</code>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#10b981">⑤</div>
+        <div class="step-title">3D 动画持续运行（等待用户停止）</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-3d">Lottery3D</span> <code>requestAnimationFrame</code> 循环：<br>
+          每帧 → <code>rotationSpeed</code> 趋近 <code>targetSpeed(0.3)</code> → <code>group.rotation.y</code> 持续递增<br>
+          Three.js 渲染器：<code>renderer.render(scene, camera)</code> 输出到 <code>#canvas-container</code>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#ec4899">⑥</div>
+        <div class="step-title">用户点击「停止」按钮</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-dom">DOM</span> <code>#btn-action</code> 再次 click
+          → <span class="arrow-label arrow-main">main.js</span> <code>toggleLottery()</code>，此时 <code>isRunning === true</code>，进入停止分支
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#f59e0b">⑦</div>
+        <div class="step-title">随机抽签 — main.js 选出中奖者</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-main">main.js</span> → <span class="arrow-label arrow-data">DataManager</span>：<br>
+          ① <code>DataManager.getRemainingParticipants()</code> — 获取候选名单（排除已中奖者）<br>
+          ② <span class="arrow-label arrow-main">main.js</span> 自己执行 <code>Math.floor(Math.random() * eligibles.length)</code> 随机选出 winner<br>
+          ③ <span class="arrow-label arrow-main">main.js</span> → <span class="arrow-label arrow-data">DataManager</span> <code>DataManager.addWinner(winner, prizeId)</code> — 将中奖者 push 到 <code>state.winners</code>，附上 <code>prizeId</code> 和 <code>wonAt</code>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#8b5cf6">⑧</div>
+        <div class="step-title">持久化到 LocalStorage</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-data">DataManager</span> <code>addWinner()</code> 内部调用 <code>this.save()</code><br>
+          → <span class="arrow-label arrow-ls">LocalStorage</span> <code>localStorage.setItem('lottery_state_v2', JSON.stringify(this.state))</code><br>
+          整个 state（含新增 winner）被序列化写入浏览器本地存储
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#3b82f6">⑨</div>
+        <div class="step-title">main.js 持有 winner，继续后续流程</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-main">main.js</span> 已在步骤⑦中通过 <code>Math.random()</code> 选出 <code>winner</code>，<code>DataManager.addWinner()</code> 仅负责持久化保存。<br>
+          main.js 直接使用本地变量 <code>winner</code> 和 <code>prize.name</code> 进入展示流程。
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#10b981">⑩</div>
+        <div class="step-title">3D 动画减速停止</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-main">main.js</span> → <span class="arrow-label arrow-3d">Lottery3D</span> <code>visual.setSpinning(false)</code><br>
+          内部：<code>this.targetSpeed = 0.0005</code>（极慢漂移）<br>
+          <code>animate()</code> 循环中：<code>rotationSpeed += (0.0005 - rotationSpeed) * 0.05</code> 平滑减速
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#ec4899">⑪</div>
+        <div class="step-title">弹出庆祝画面</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-main">main.js</span> <code>showCelebration(winner, prize.name)</code><br>
+          → <span class="arrow-label arrow-dom">DOM</span>：<br>
+          &nbsp;&nbsp;<code>#winner-name.textContent = winner.name</code><br>
+          &nbsp;&nbsp;<code>#winner-info.textContent = winner.phone + ' | ' + winner.department</code><br>
+          &nbsp;&nbsp;<code>#winner-prize.textContent = '获得: ' + prizeName</code><br>
+          &nbsp;&nbsp;<code>#celebration-overlay.classList.remove('hidden')</code> — 弹出覆盖层
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#3b82f6">⑫</div>
+        <div class="step-title">刷新 UI 状态</div>
+        <div class="step-detail">
+          <span class="arrow-label arrow-main">main.js</span> <code>renderUI()</code>：<br>
+          ① → <span class="arrow-label arrow-dom">DOM</span> 重建 <code>#prize-list</code>（更新进度条、高亮当前奖项）<br>
+          ② → <span class="arrow-label arrow-dom">DOM</span> 更新 <code>#participant-count</code>（剩余人数减少）<br>
+          ③ → <span class="arrow-label arrow-3d">Lottery3D</span> <code>visual.updateParticipants(remaining)</code> — 从球面上移除中奖者精灵<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;内部：清空 <code>this.group</code> 子对象 → 按 Fibonacci 球面重新分布剩余参与者
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="diagram">
+    <svg viewBox="0 0 1100 200" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Microsoft YaHei',system-ui,sans-serif">
+      <text x="550" y="20" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">数据流转总览（简化）</text>
+
+      <rect x="30" y="50" width="130" height="50" rx="10" fill="#1e293b" stroke="#ec4899" stroke-width="1.5"/>
+      <text x="95" y="72" text-anchor="middle" fill="#f472b6" font-size="10">用户点击</text>
+      <text x="95" y="88" text-anchor="middle" fill="#64748b" font-size="8">DOM Event</text>
+
+      <rect x="250" y="50" width="130" height="50" rx="10" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="315" y="72" text-anchor="middle" fill="#60a5fa" font-size="10">main.js</text>
+      <text x="315" y="88" text-anchor="middle" fill="#64748b" font-size="8">流程调度</text>
+
+      <rect x="470" y="50" width="130" height="50" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="535" y="72" text-anchor="middle" fill="#fbbf24" font-size="10">DataManager</text>
+      <text x="535" y="88" text-anchor="middle" fill="#64748b" font-size="8">参与者/中奖</text>
+
+      <rect x="690" y="50" width="130" height="50" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+      <text x="755" y="72" text-anchor="middle" fill="#34d399" font-size="10">Lottery3D</text>
+      <text x="755" y="88" text-anchor="middle" fill="#64748b" font-size="8">Three.js 球体</text>
+
+      <rect x="910" y="50" width="130" height="50" rx="10" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5"/>
+      <text x="975" y="72" text-anchor="middle" fill="#a78bfa" font-size="10">LocalStorage</text>
+      <text x="975" y="88" text-anchor="middle" fill="#64748b" font-size="8">持久化</text>
+
+      <line x1="160" y1="75" x2="248" y2="75" stroke="#ec4899" stroke-width="2" marker-end="url(#ah-pink)"/>
+      <line x1="380" y1="75" x2="468" y2="75" stroke="#3b82f6" stroke-width="2" marker-end="url(#ah-blue)"/>
+      <line x1="380" y1="85" x2="688" y2="85" stroke="#3b82f6" stroke-width="2" marker-end="url(#ah-green)"/>
+      <line x1="600" y1="100" x2="600" y2="140" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#ah-purple)" stroke-dasharray="4,3"/>
+      <text x="530" y="96" text-anchor="middle" fill="#60a5fa" font-size="7.5">随机选 winner（停止时）</text>
+
+      <text x="550" y="160" text-anchor="middle" fill="#64748b" font-size="8">DataManager.save() → LocalStorage.setItem()</text>
+
+      <rect x="30" y="130" width="130" height="50" rx="10" fill="#1e293b" stroke="#ec4899" stroke-width="1.5"/>
+      <text x="95" y="152" text-anchor="middle" fill="#f472b6" font-size="10">庆祝 overlay</text>
+      <text x="95" y="168" text-anchor="middle" fill="#64748b" font-size="8">winner 展示</text>
+
+      <line x1="250" y1="145" x2="162" y2="150" stroke="#3b82f6" stroke-width="2" marker-end="url(#ah-pink)" filter="url(#glow)"/>
+      <text x="200" y="140" text-anchor="middle" fill="#f472b6" font-size="7.5">showCelebration</text>
+    </svg>
+  </div>
+
+</div>
+</body>
+</html>
